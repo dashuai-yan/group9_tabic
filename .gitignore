@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data / weights / caches
+data/*
+!data/README.md
+*.ckpt
+*.pt
+*.pth
+*.pkl
+*.npy
+*.npz
+*.parquet
+*.feather
+*.h5
+*.csv.gz
+*.zip
+checkpoints/
+
+# Local run outputs (final results CSV/figures should be versioned)
+runs/
+outputs/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,15 @@
+# TODO(A)：在共享环境/计时机冻结后补全并锁定版本（可从 pip freeze 截取）。
+# 复现 TabICL 原文注意：
+#   - v1 权重：tabicl-classifier-v1-20250208.ckpt（当前默认是 v2）
+#   - n_estimators=32（原论文设置；当前默认是 8）
+#
+# 以下仅为占位，未锁定版本，不要直接用于正式实验：
+# tabicl
+# tabpfn
+# catboost
+# xgboost
+# scikit-learn
+# pandas
+# numpy
+# torch
+# matplotlib
