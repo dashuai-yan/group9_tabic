@@ -17,7 +17,8 @@
 | `harness/` | 数据加载、固定划分、计时、CSV 输出 | A |
 | `scripts/` | 各实验入口脚本 | B / C / D |
 | `results/` | 结果 CSV 与图（建议按 `e1/`…`e5/` 分目录） | 各实验负责人 |
-| `data/` | 数据与权重说明（原始数据、权重**不入库**） | 全组 |
+| `data/` | 数据说明（TALENT 数据放 `data/benchmark_dataset/`，**不入库**） | 全组 |
+| `models/` | 本地模型权重（`tabpfn-v2-classifier.ckpt`，**不入库**） | 全组 |
 | `logs/` | 每人一份复现日志 | 每人 |
 | `report/` | 报告章节与最终 PDF | A 统稿 |
 | `slides/` | 汇报 PPT | C 排版 |
@@ -33,7 +34,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-复现时要锁定原文设置：TabICL 用 **v1 权重**（`tabicl-classifier-v1-20250208.ckpt`）和 `n_estimators=32`；仓库当前默认是 v2 权重和 8。详细规则见 `protocol.md`。
+复现时要锁定原文设置：TabICL 用 **v1 权重**（`tabicl-classifier-v1-20250208.ckpt`）和 `n_estimators=32`；TabPFNv2 用 `tabpfn==10.5.0`、`ModelVersion.V2`，并**显式加载原始权重** `models/tabpfn-v2-classifier.ckpt`（不是包默认的 fine-tuned 版本）；两者都只用训练集，TabPFNv2 在训练行 >30K 时子采样到 30K。TALENT 数据放 `data/benchmark_dataset/`，脚本参数 `--source talent --talent-dir data/benchmark_dataset`。详细规则见 [protocol.md](protocol.md)。
+
+环境自检：`python scripts/smoke_test.py`（会依次跑 TabICL v1、TabPFN v2、CatBoost、XGBoost）。
 
 ## 实验与代码对应
 
@@ -57,4 +60,6 @@ pip install -r requirements.txt
 
 ## 数据与权重
 
-获取方式、数据集清单与版本见 [data/README.md](data/README.md)。
+- TALENT 数据：`data/benchmark_dataset/`（不入库）
+- TabPFNv2 原始权重：`models/tabpfn-v2-classifier.ckpt`（不入库；下载来源见 [models/README.md](models/README.md)）
+- 获取方式、数据集清单与版本见 [data/README.md](data/README.md)。
