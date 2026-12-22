@@ -16,5 +16,5 @@
 
 \- 产出：scripts/find\_e5\_candidates.py、scripts/run\_baselines.py、results/e5/\*.csv
 
-\- commit：（提交后用 git log --oneline 填）
+\- commit：423d2a9, 9055739, a7ba088, 9e58208（提交后用 git log --oneline 填）
 
