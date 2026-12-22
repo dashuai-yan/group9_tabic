@@ -1,0 +1,16 @@
+﻿did,task_id,name,n_samples,n_features,n_classes,n_cat_features,n_missing,in_talent,maybe_in_talent
+23381,125920,dresses-sales,500,12,2,11,835,False,False
+1063,3913,kc2,522,21,2,0,0,False,False
+6332,14954,cylinder-bands,540,39,2,21,999,False,False
+40994,146819,climate-model-simulation-crashes,540,20,2,0,0,False,False
+1510,9946,wdbc,569,30,2,0,0,False,False
+1480,9971,ilpd,583,10,2,1,0,False,False
+11,11,balance-scale,625,4,3,0,0,False,False
+188,2079,eucalyptus,736,19,5,5,448,False,False
+1464,10101,blood-transfusion-service-center,748,4,2,0,0,False,False
+469,3560,analcatdata_dmft,797,4,6,4,0,False,False
+40975,146821,car,1728,6,4,6,0,False,False
+1485,9976,madelon,2600,500,2,0,0,False,False
+38,3021,sick,3772,29,2,22,6064,False,False
+1486,9977,nomao,34465,118,2,29,0,False,False
+1590,7592,adult,48842,14,2,8,6465,False,False

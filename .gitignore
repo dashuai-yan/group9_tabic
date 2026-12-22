@@ -32,3 +32,4 @@ outputs/
 .env
 .DS_Store
 Thumbs.db
+catboost_info/
