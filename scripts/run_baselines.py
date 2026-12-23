@@ -16,6 +16,10 @@
   # E5 的 TabICL / TabPFNv2（需要 GPU）
   python run_baselines.py --source openml --exp E5 --models tabicl tabpfn --device gpu
 
+  # TabICL 版本对照（例：madelon 上用 v1.1 和 v2 权重）
+  python run_baselines.py --source openml --exp E5 --datasets 1485 --models tabicl ^
+      --device gpu --tabicl-ckpt v1.1 --out results/e5/E5_tabicl_versions.csv
+
   # 正式计时（在共用机器上跑）：预热 1 次 + 3 次取中位数
   python run_baselines.py --source openml --exp E5 --timing
 
@@ -220,7 +224,12 @@ def make_xgboost(seed, n_classes, cat_cols, device, threads):
 
 
 # ---------- 表格基础模型（只用训练集，不用验证集，与原文一致） ----------
-TABICL_CKPT = "tabicl-classifier-v1-20250208.ckpt"   # 原论文版本（新版默认是 v2）
+TABICL_CKPTS = {                                   # --tabicl-ckpt 可选的权重
+    "v1": "tabicl-classifier-v1-20250208.ckpt",     # 原论文版本（默认）
+    "v1.1": "tabicl-classifier-v1.1-20250506.ckpt",
+    "v2": "tabicl-classifier-v2-20260212.ckpt",
+}
+TABICL_CKPT = TABICL_CKPTS["v1"]   # 运行时按 --tabicl-ckpt 改写（新版包默认是 v2）
 TABPFN_CKPT = "tabpfn-v2-classifier.ckpt"   # 原始 TabPFNv2 权重（新版包默认的是在真实数据上微调过的 v2 变体）
 N_ENSEMBLE = 32                                   # 原文：32 次打乱/预处理集成
 TABPFN_MAX_TRAIN = 30_000                         # 原文：TabPFNv2 训练集子采样到 30K
@@ -401,6 +410,8 @@ def append_row(out_path, row):
 
 
 def run_one(data, model_name, seed, args):
+    global TABICL_CKPT
+    TABICL_CKPT = TABICL_CKPTS[getattr(args, "tabicl_ckpt", "v1")]  # 子进程里也要设置
     name, X_tr, X_va, X_te, y_tr, y_va, y_te, cat_cols = data
     n_classes = int(len(np.unique(np.concatenate([y_tr, y_va, y_te]))))
     factory = MODELS[model_name]
@@ -498,6 +509,8 @@ def main():
     p.add_argument("--out", default=None, help="输出 CSV 路径")
     p.add_argument("--device", choices=["cpu", "gpu"], default="cpu")
     p.add_argument("--threads", type=int, default=None, help="线程数，默认用满")
+    p.add_argument("--tabicl-ckpt", choices=list(TABICL_CKPTS), default="v1",
+                   help="TabICL 权重版本：v1（原论文，默认）/ v1.1 / v2；非 v1 时模型名记为 tabicl-<版本>")
     p.add_argument("--timing", action="store_true",
                    help="正式计时：预热 1 次 + 3 次取中位数")
     args = p.parse_args()
@@ -538,11 +551,13 @@ def main():
                 continue
 
             for m in args.models:
-                run_id = f"{args.exp}_{ds_name}_{m}_s{seed}"
+                label = (f"tabicl-{args.tabicl_ckpt}"
+                         if m == "tabicl" and args.tabicl_ckpt != "v1" else m)
+                run_id = f"{args.exp}_{ds_name}_{label}_s{seed}"
                 if run_id in done:
                     print(f"[跳过] {run_id}（已完成）")
                     continue
-                row = {"run_id": run_id, "model": m, "seed": seed,
+                row = {"run_id": run_id, "model": label, "seed": seed,
                        "machine": machine, "commit": commit}
                 try:
                     if m in GPU_MODELS:
