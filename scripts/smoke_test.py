@@ -8,6 +8,14 @@ import os
 import time
 from pathlib import Path
 
+# skrub / matplotlib / HF 默认把缓存写到用户目录；放到仓库 data/ 下，避免权限问题
+REPO_ROOT = Path(__file__).resolve().parents[1]
+os.environ.setdefault("SKB_DATA_DIRECTORY", str(REPO_ROOT / "data" / "skrub_data"))
+os.environ.setdefault("MPLCONFIGDIR", str(REPO_ROOT / "data" / "matplotlib"))
+os.environ.setdefault("HF_HOME", str(REPO_ROOT / "data" / "hf_cache"))
+os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
 import torch
 from catboost import CatBoostClassifier
 from sklearn.datasets import load_breast_cancer
@@ -16,8 +24,6 @@ from sklearn.model_selection import train_test_split
 from tabicl import TabICLClassifier
 from tabpfn import TabPFNClassifier
 from xgboost import XGBClassifier
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
 TABPFN_V2_CKPT = Path(
     os.environ.get(
         "TABPFN_V2_CKPT",
