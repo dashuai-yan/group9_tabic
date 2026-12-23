@@ -1,7 +1,7 @@
 """
 E5 结果汇总与作图 —— 负责人：D
 
-读取 run_baselines.py 输出的 CSV（只用 status=ok 的行，同一 run_id 取最后一次），
+读取 run_baselines.py 输出的 CSV（只用 status=success 的行，旧结果的 ok 也算，同一 run_id 取最后一次），
 输出：
   * <outdir>/e5_summary.csv   每个数据集 × 模型的准确率均值、标准差、seed 数
   * <outdir>/e5_accuracy.png  分组柱状图（误差棒 = 标准差），用于报告和 PPT
@@ -42,7 +42,7 @@ TEXT, TEXT2, GRID = "#191919", "#666666", "#e5e5e5"
 
 def summarize(csv_path):
     df = pd.read_csv(csv_path)
-    ok = df[df["status"] == "ok"].drop_duplicates("run_id", keep="last").copy()
+    ok = df[df["status"].isin(["success", "ok"])].drop_duplicates("run_id", keep="last").copy()
     # dataset 列形如 openml_188_eucalyptus → 取名字部分
     ok["ds"] = ok["dataset"].str.split("_", n=2).str[-1]
     g = (ok.groupby(["ds", "model"])["accuracy"]

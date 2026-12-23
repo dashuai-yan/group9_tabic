@@ -24,7 +24,8 @@
   python run_baselines.py --source openml --exp E5 --timing
 
 结果逐行追加写入 CSV（默认 results/<exp>_baselines.csv）。
-已成功（status=ok）的 run_id 会自动跳过，中断后重跑即可续上。
+status 取值按 protocol：success / OOM / timeout / failed。
+已成功（success，旧结果里的 ok 也算）的 run_id 会自动跳过，中断后重跑即可续上。
 """
 import argparse
 import csv
@@ -51,6 +52,8 @@ FIELDS = [
     "accuracy", "fit_time", "predict_time", "peak_mem", "status", "notes",
     "machine", "commit",
 ]
+
+SUCCESS_STATUSES = {"success", "ok"}   # ok 是旧版脚本写的，兼容已有 CSV
 
 EARLY_STOPPING_ROUNDS = 50
 MAX_ROUNDS = 1000
@@ -231,6 +234,7 @@ TABICL_CKPTS = {                                   # --tabicl-ckpt 可选的权�
 }
 TABICL_CKPT = TABICL_CKPTS["v1"]   # 运行时按 --tabicl-ckpt 改写（新版包默认是 v2）
 TABPFN_CKPT = "tabpfn-v2-classifier.ckpt"   # 原始 TabPFNv2 权重（新版包默认的是在真实数据上微调过的 v2 变体）
+TABPFN_PATH = None   # --tabpfn-path 指定本地权重文件（如 models/tabpfn-v2-classifier.ckpt）；不指定则用 Hugging Face 缓存
 N_ENSEMBLE = 32                                   # 原文：32 次打乱/预处理集成
 TABPFN_MAX_TRAIN = 30_000                         # 原文：TabPFNv2 训练集子采样到 30K
 
@@ -285,10 +289,16 @@ def make_tabpfn(seed, n_classes, cat_cols, device, threads):
                   ignore_pretraining_limits=True)
     try:  # 新版 tabpfn 默认不是 v2，这里显式指定 v2，并选用原始（未微调）的 v2 权重
         from tabpfn.constants import ModelVersion
-        from tabpfn.model_loading import prepend_cache_path
+        if TABPFN_PATH:
+            model_path = str(Path(TABPFN_PATH).resolve())
+            where = f"path={TABPFN_PATH}"
+        else:
+            from tabpfn.model_loading import prepend_cache_path
+            model_path = prepend_cache_path(TABPFN_CKPT)
+            where = "hf-cache"
         model = TabPFNClassifier.create_default_for_version(
-            ModelVersion.V2, model_path=prepend_cache_path(TABPFN_CKPT), **kwargs)
-        version_note = f"ModelVersion.V2, ckpt={TABPFN_CKPT}"
+            ModelVersion.V2, model_path=model_path, **kwargs)
+        version_note = f"ModelVersion.V2, ckpt={TABPFN_CKPT} ({where})"
     except ImportError:
         model = TabPFNClassifier(**kwargs)
         version_note = "package default (check it is v2!)"
@@ -397,7 +407,7 @@ def load_done(out_path):
     if not out_path.exists():
         return set()
     df = pd.read_csv(out_path)
-    return set(df.loc[df["status"] == "ok", "run_id"])
+    return set(df.loc[df["status"].isin(SUCCESS_STATUSES), "run_id"])
 
 
 def append_row(out_path, row):
@@ -410,8 +420,9 @@ def append_row(out_path, row):
 
 
 def run_one(data, model_name, seed, args):
-    global TABICL_CKPT
+    global TABICL_CKPT, TABPFN_PATH
     TABICL_CKPT = TABICL_CKPTS[getattr(args, "tabicl_ckpt", "v1")]  # 子进程里也要设置
+    TABPFN_PATH = getattr(args, "tabpfn_path", None)
     name, X_tr, X_va, X_te, y_tr, y_va, y_te, cat_cols = data
     n_classes = int(len(np.unique(np.concatenate([y_tr, y_va, y_te]))))
     factory = MODELS[model_name]
@@ -452,13 +463,27 @@ def run_one(data, model_name, seed, args):
         "fit_time": round(float(np.median(fit_times)), 4),
         "predict_time": round(float(np.median(pred_times)), 4),
         "peak_mem": round(float(np.median(mems)), 1),
-        "status": "ok",
+        "status": "success",
         "notes": notes,
     }
 
 
 class ChildError(Exception):
     """子进程里发生的错误（消息里已带原始异常类型）。"""
+
+
+class RunTimeout(Exception):
+    """单次运行超过 --timeout 秒，子进程已被终止。"""
+
+
+def classify_failure(e):
+    """按 protocol 把失败分成 OOM / timeout / failed。"""
+    if isinstance(e, RunTimeout):
+        return "timeout"
+    msg = str(e).lower()
+    if "out of memory" in msg or "outofmemory" in msg or "memory allocation failed" in msg:
+        return "OOM"
+    return "failed"
 
 
 def _child(q, data, model_name, seed, args):
@@ -476,6 +501,8 @@ def run_isolated(data, model_name, seed, args):
     q = ctx.Queue()
     proc = ctx.Process(target=_child, args=(q, data, model_name, seed, args))
     proc.start()
+    start = time.perf_counter()
+    limit = getattr(args, "timeout", None)
     result = None
     while result is None:
         try:
@@ -483,6 +510,10 @@ def run_isolated(data, model_name, seed, args):
         except queue.Empty:
             if not proc.is_alive():
                 break
+            if limit and time.perf_counter() - start > limit:
+                proc.terminate()
+                proc.join()
+                raise RunTimeout(f"timeout after {limit}s (process terminated)")
     proc.join()
     if result is None:
         raise ChildError(f"子进程异常退出（exit code {proc.exitcode}），可能是显存或内存不足")
@@ -511,6 +542,10 @@ def main():
     p.add_argument("--threads", type=int, default=None, help="线程数，默认用满")
     p.add_argument("--tabicl-ckpt", choices=list(TABICL_CKPTS), default="v1",
                    help="TabICL 权重版本：v1（原论文，默认）/ v1.1 / v2；非 v1 时模型名记为 tabicl-<版本>")
+    p.add_argument("--tabpfn-path", default=None,
+                   help="TabPFNv2 原始权重的本地路径，如 models/tabpfn-v2-classifier.ckpt；不填用 HF 缓存")
+    p.add_argument("--timeout", type=float, default=None,
+                   help="TabICL/TabPFNv2 单次运行的时间上限（秒），超时记为 timeout")
     p.add_argument("--timing", action="store_true",
                    help="正式计时：预热 1 次 + 3 次取中位数")
     args = p.parse_args()
@@ -567,9 +602,10 @@ def main():
                     print(f"[完成] {run_id}: acc={row['accuracy']:.4f}, "
                           f"fit={row['fit_time']:.2f}s, pred={row['predict_time']:.3f}s")
                 except Exception as e:
-                    msg = _one_line(e if isinstance(e, ChildError) else f"{type(e).__name__}: {e}")
-                    row.update({"dataset": ds_name, "status": "failed", "notes": msg})
-                    print(f"[失败] {run_id}: {msg[:150]}")
+                    msg = _one_line(e if isinstance(e, (ChildError, RunTimeout))
+                                    else f"{type(e).__name__}: {e}")
+                    row.update({"dataset": ds_name, "status": classify_failure(e), "notes": msg})
+                    print(f"[{row['status']}] {run_id}: {msg[:150]}")
                 append_row(out_path, row)
 
     print(f"\n结果已写入 {out_path}")
