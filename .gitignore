@@ -20,6 +20,8 @@ data/*
 *.csv.gz
 *.zip
 checkpoints/
+models/*
+!models/README.md
 
 # Local run outputs (final results CSV/figures should be versioned)
 runs/
