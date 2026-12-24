@@ -1,7 +1,7 @@
-# 统一评测协议（Draft v0.3）
+# 统一评测协议（Draft v0.4）
 
 > 负责人：A。目标：开工后 2–3 天内冻结；冻结后只修 bug，任何接口变更走 PR 并通知全组。
-> 最近更新：2026-12-24（E1 按算力缩减为 20 个，分层 7/7/6；>10K 仅 1 个 seed；补充第 3 节预处理实现）
+> 最近更新：2026-12-24（补充 E4 数据清单与 v1/v1.1/v2 版本对比设置；E1 已缩减为 20 个，分层 7/7/6；>10K 仅 1 个 seed）
 > 冻结日期：________ ／ commit：________ ／ tag：`v0.1-harness`
 
 ## 1. 环境与版本锁定
@@ -49,6 +49,23 @@
 >
 > 缩减说明：E1 由 30 个降为 20 个（按最终分工表的算力缩减方案，报告说明理由）；>10K 层保留 6 个。特征数/类别数上限用于兼容 TabPFNv2 的官方类别上限并控制算力。清单冻结后不改。
 
+### E4 数据集清单（8 个：3 / 3 / 2）
+
+E4 从 E1 的 20 个数据集中固定选取以下 8 个，不与 E3 的 vehicle / segment / churn 重复；E4 只做 TabICL 三个版本的对比，不跑 TabPFNv2 或树模型。
+
+| # | 数据集 | OpenML ID | 样本数（train/val/test） | 特征数 | 类别数 | 分层（<1K / 1K–10K / >10K） |
+|---|---|---|---|---|---|---|
+| 1 | analcatdata_authorship | 458 | 537/135/169 | 69 | 4 | <1K |
+| 2 | PizzaCutter3 | 1444 | 667/167/209 | 37 | 2 | <1K |
+| 3 | qsar | 45077 | 675/169/211 | 40 | 2 | <1K |
+| 4 | mfeat-fourier | 14 | 1280/320/400 | 76 | 10 | 1K–10K |
+| 5 | led7 | 40678 | 2048/512/640 | 7 | 10 | 1K–10K |
+| 6 | twonorm | 1507 | 4736/1184/1480 | 20 | 2 | 1K–10K |
+| 7 | compass | 44162 | 10652/2663/3329 | 17 | 2 | >10K |
+| 8 | microaggregation2 | 41671 | 12800/3200/4000 | 20 | 5 | >10K |
+
+> E4 说明：8 个数据集均使用 seed 0/1/2 和 `n_estimators=32`，不采用 E1 的 seed 缩减；三版本各 8×3=24 次，合计 72 次。E4 的主指标为准确率，本实验不使用 `--timing`；若需正式耗时/显存，按第 5 节在计时机补测。
+
 ## 3. 划分与预处理
 
 - 使用 TALENT 官方 train / val / test 划分（`*_train.npy / *_val.npy / *_test.npy`）；test 只做最终评估，不参与训练、调参或早停。
@@ -76,6 +93,19 @@
   - 每个基础模型 14×3 + 6×1 = 48 次；CatBoost / XGBoost 按原分工表每个数据集 1 个 seed（0），共 20 次/模型；
   - `run_baselines.py` 的 `--seeds` 为全局参数，E1 必须分两批运行：小 14 个 `--seeds 0 1 2`，大 6 个 `--seeds 0`；树模型 `--seeds 0` 跑全部 20 个。
 - “原文”列取值来源：TabICL / TabPFNv2 取自 TabICL 论文附录；CatBoost / XGBoost 取自 TALENT 的调参结果。记录所用版本、表格或页码。
+
+### E4 版本对比设置
+
+- 三个 TabICL 权重：v1 = `tabicl-classifier-v1-20250208.ckpt`；v1.1 = `tabicl-classifier-v1.1-20250506.ckpt`；v2 = `tabicl-classifier-v2-20260212.ckpt`
+- `n_estimators=32`；只用 train，不调参；8 个数据集均使用 seed 0/1/2；每个版本 24 次，三个版本合计 72 次。
+- E4 主指标为准确率；本轮不使用 `--timing`，单次记录的耗时/显存仅作参考。正式耗时若需报告，按第 5 节在计时机补测。
+- 运行命令按版本分三次执行，例如：
+
+  ```powershell
+  python scripts/run_baselines.py --source talent --talent-dir data/benchmark_dataset --datasets <E4 的 8 个数据集> --models tabicl --tabicl-ckpt v1 --seeds 0 1 2 --device gpu --exp E4 --out results/e4/E4_tabicl_versions.csv
+  ```
+
+  另两次把 `--tabicl-ckpt` 分别改为 `v1.1`、`v2`；三次写入同一 CSV，run_id 由脚本区分版本。
 
 ## 5. 计时与显存规则
 
