@@ -420,9 +420,10 @@ def append_row(out_path, row):
 
 
 def run_one(data, model_name, seed, args):
-    global TABICL_CKPT, TABPFN_PATH
+    global TABICL_CKPT, TABPFN_PATH, TABPFN_MAX_TRAIN
     TABICL_CKPT = TABICL_CKPTS[getattr(args, "tabicl_ckpt", "v1")]  # 子进程里也要设置
     TABPFN_PATH = getattr(args, "tabpfn_path", None)
+    TABPFN_MAX_TRAIN = getattr(args, "tabpfn_max_train", 30_000)
     name, X_tr, X_va, X_te, y_tr, y_va, y_te, cat_cols = data
     n_classes = int(len(np.unique(np.concatenate([y_tr, y_va, y_te]))))
     factory = MODELS[model_name]
@@ -544,6 +545,8 @@ def main():
                    help="TabICL 权重版本：v1（原论文，默认）/ v1.1 / v2；非 v1 时模型名记为 tabicl-<版本>")
     p.add_argument("--tabpfn-path", default=None,
                    help="TabPFNv2 原始权重的本地路径，如 models/tabpfn-v2-classifier.ckpt；不填用 HF 缓存")
+    p.add_argument("--tabpfn-max-train", type=int, default=30_000,
+                   help="TabPFNv2 训练集子采样上限，默认 30000（原文）；显存不够时可降低，模型名会记为 tabpfn-subXk")
     p.add_argument("--timeout", type=float, default=None,
                    help="TabICL/TabPFNv2 单次运行的时间上限（秒），超时记为 timeout")
     p.add_argument("--timing", action="store_true",
@@ -588,6 +591,8 @@ def main():
             for m in args.models:
                 label = (f"tabicl-{args.tabicl_ckpt}"
                          if m == "tabicl" and args.tabicl_ckpt != "v1" else m)
+                if m == "tabpfn" and args.tabpfn_max_train != 30_000:
+                    label = f"tabpfn-sub{args.tabpfn_max_train // 1000}k"  # 偏离原文设置，单独标记
                 run_id = f"{args.exp}_{ds_name}_{label}_s{seed}"
                 if run_id in done:
                     print(f"[跳过] {run_id}（已完成）")
