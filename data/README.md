@@ -8,7 +8,7 @@
 - 本地目录：`data/benchmark_dataset/<dataset_name>/`（整个目录被 `.gitignore` 忽略，不入库）
 - 每个数据集通常包含：`N_train/val/test.npy`、`C_train/val/test.npy`、`y_train/val/test.npy`、`info.json`
 - 脚本参数：`--source talent --talent-dir data/benchmark_dataset`
-- E1 的 30 个数据集清单见 `protocol.md`；划分使用 TALENT 官方 train / val / test
+- E1 的 20 个数据集清单（缩减方案，7/7/6）见 `protocol.md`；划分使用 TALENT 官方 train / val / test
 - 评测规则：TabICL / TabPFNv2 只用 train；CatBoost / XGBoost 用 train 训练、val 早停，test 只做最终评估
 
 ## TabICL 权重

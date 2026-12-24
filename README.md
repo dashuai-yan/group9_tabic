@@ -42,7 +42,7 @@ pip install -r requirements.txt
 
 | 实验 | 内容 | 负责人 | 脚本 / 结果 |
 |---|---|---|---|
-| E1 | TabICL vs TabPFNv2 vs CatBoost vs XGBoost，30 个 TALENT 数据集 | B（TabICL / TabPFNv2）+ D（树模型） | 待补 |
+| E1 | TabICL vs TabPFNv2 vs CatBoost vs XGBoost，20 个 TALENT 数据集（缩减方案 7/7/6；<10K 3 seed，>10K 1 seed） | B（TabICL / TabPFNv2）+ D（树模型） | 待补 |
 | E2 | 样本量扩展 | C | 待补 |
 | E3 | 消融 | C | 待补 |
 | E4 | 版本对比 v1 / v1.1 / v2 | A | 待补 |

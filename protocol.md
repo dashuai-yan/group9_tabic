@@ -1,7 +1,7 @@
-# 统一评测协议（Draft v0.2）
+# 统一评测协议（Draft v0.3）
 
 > 负责人：A。目标：开工后 2–3 天内冻结；冻结后只修 bug，任何接口变更走 PR 并通知全组。
-> 最近更新：2026-12-24（补充第 3 节预处理实现；2026-12-22 已补充 TALENT 数据路径、TabPFNv2 原始权重、树模型早停与采样规则）
+> 最近更新：2026-12-24（E1 按算力缩减为 20 个，分层 7/7/6；>10K 仅 1 个 seed；补充第 3 节预处理实现）
 > 冻结日期：________ ／ commit：________ ／ tag：`v0.1-harness`
 
 ## 1. 环境与版本锁定
@@ -14,20 +14,40 @@
 ## 2. 数据集与数据位置
 
 - 基准：TALENT 表格基准的分类子集（TabICL 论文使用其中 200 个）；仓库：https://github.com/LAMDA-Tabular/TALENT
+- 数据版本：Hugging Face `LAMDA-Tabular/TALENT`，`benchmark_dataset.zip`，revision `7bd276bcb7f6b4c0998025855528bd76bd88f13d`，SHA-256 `9de7e892fa887b17cd83e51d1e57809ce73a614f9fa4c758274a2dcc57fb43a1`
+- 本快照 `info.json` 标注 **101 个 binclass + 80 个 multiclass = 181 个分类任务**（另有 119 个 regression）；与论文所称 200 个分类存在快照/统计口径差异，报告须注明所用版本。
 - 本地目录：`data/benchmark_dataset/<dataset_name>/`（已被 `.gitignore` 忽略，不入库）
   - 文件：`N_train.npy / N_val.npy / N_test.npy`、`C_train.npy / C_val.npy / C_test.npy`、`y_train.npy / y_val.npy / y_test.npy`、`info.json`
 - 脚本接口：`--source talent --talent-dir data/benchmark_dataset`
   - 入口脚本由组员提交到 `scripts/`；A/B 可直接使用该脚本运行 E1（正式计时仍按第 5 节规则）
-- E1 数据集清单（30 个，冻结前补齐）：
+- E1 数据集清单（**20 个，7/7/6**；按最终版算力缩减方案由 30 降为 20）：
 
-| # | 数据集 | OpenML ID | 样本数 | 特征数 | 类别数 | 分层（<1K / 1K–10K / >10K） |
+| # | 数据集 | OpenML ID | 样本数（train/val/test） | 特征数 | 类别数 | 分层（<1K / 1K–10K / >10K） |
 |---|---|---|---|---|---|---|
-| 1 |  |  |  |  |  |  |
-| 2 |  |  |  |  |  |  |
-| 3 |  |  |  |  |  |  |
-| … |  |  |  |  |  |  |
+| 1 | analcatdata_authorship | 458 | 537/135/169 | 69 | 4 | <1K |
+| 2 | PizzaCutter3 | 1444 | 667/167/209 | 37 | 2 | <1K |
+| 3 | qsar | 45077 | 675/169/211 | 40 | 2 | <1K |
+| 4 | autoUniv-au7-1100 | 1552 | 704/176/220 | 12 | 5 | <1K |
+| 5 | hill-valley | 1479 | 775/194/243 | 100 | 2 | <1K |
+| 6 | baseball | 185 | 857/215/268 | 16 | 3 | <1K |
+| 7 | pc4 | 1049 | 932/234/292 | 37 | 2 | <1K |
+| 8 | pc3 | 1050 | 1000/250/313 | 37 | 2 | 1K–10K |
+| 9 | mfeat-fourier | 14 | 1280/320/400 | 76 | 10 | 1K–10K |
+| 10 | ozone-level-8hr | 1487 | 1621/406/507 | 72 | 2 | 1K–10K |
+| 11 | led7 | 40678 | 2048/512/640 | 7 | 10 | 1K–10K |
+| 12 | twonorm | 1507 | 4736/1184/1480 | 20 | 2 | 1K–10K |
+| 13 | JapaneseVowels | 375 | 6374/1594/1993 | 14 | 9 | 1K–10K |
+| 14 | pol | 44122 | 6452/1613/2017 | 26 | 2 | 1K–10K |
+| 15 | compass | 44162 | 10652/2663/3329 | 17 | 2 | >10K |
+| 16 | microaggregation2 | 41671 | 12800/3200/4000 | 20 | 5 | >10K |
+| 17 | FOREX_audusd-hour-High | 41843 | 28048/7012/8765 | 10 | 2 | >10K |
+| 18 | FOREX_audcad-hour-High | 41763 | 28048/7012/8765 | 10 | 2 | >10K |
+| 19 | volkert | 41166 | 37318/9330/11662 | 180 | 10 | >10K |
+| 20 | Cardiovascular-Disease-dataset | 45547 | 44800/11200/14000 | 11 | 2 | >10K |
 
-> 筛选标准：TALENT 分类数据集；每层 10 个；确保类别数 ≥ 2、数据可得。清单冻结后不改。
+> 选取口径：本快照 `info.json` 中 `task_type` 为 binclass/multiclass、`openml_id` 非空、`n_features≤500`、`n_classes≤10`；按 train 行数分层，依次抽 7 / 7 / 6 个；每层 4 个二分类 + 3 个多分类（>10K 层为 4 + 2），且 >10K 层至少含 2 个 >30K；固定随机种子 42 抽取，抽完冻结。
+>
+> 缩减说明：E1 由 30 个降为 20 个（按最终分工表的算力缩减方案，报告说明理由）；>10K 层保留 6 个。特征数/类别数上限用于兼容 TabPFNv2 的官方类别上限并控制算力。清单冻结后不改。
 
 ## 3. 划分与预处理
 
@@ -50,7 +70,11 @@
 | CatBoost | 默认参数；验证集早停 `early_stopping_rounds=50`，最多 `iterations=1000`；用 TALENT 官方 val 早停 | test 只做最终评估；“原文”列引用 TALENT 调参结果 |
 | XGBoost | 默认参数；验证集早停 `early_stopping_rounds=50`，最多 `n_estimators=1000`；用 TALENT 官方 val 早停 | 同上 |
 
-- seed：TabICL / TabPFNv2 使用 0 / 1 / 2，树模型使用 0（记录在结果 CSV 中）。
+- seed（E1 缩减方案）：
+  - `<10K` 的 14 个数据集（<1K 7 个 + 1K–10K 7 个）：TabICL / TabPFNv2 使用 seed 0/1/2；
+  - `>10K` 的 6 个数据集：TabICL / TabPFNv2 只用 seed 0；
+  - 每个基础模型 14×3 + 6×1 = 48 次；CatBoost / XGBoost 按原分工表每个数据集 1 个 seed（0），共 20 次/模型；
+  - `run_baselines.py` 的 `--seeds` 为全局参数，E1 必须分两批运行：小 14 个 `--seeds 0 1 2`，大 6 个 `--seeds 0`；树模型 `--seeds 0` 跑全部 20 个。
 - “原文”列取值来源：TabICL / TabPFNv2 取自 TabICL 论文附录；CatBoost / XGBoost 取自 TALENT 的调参结果。记录所用版本、表格或页码。
 
 ## 5. 计时与显存规则
