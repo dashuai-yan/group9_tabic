@@ -45,7 +45,7 @@ pip install -r requirements.txt
 | E1 | TabICL vs TabPFNv2 vs CatBoost vs XGBoost，20 个 TALENT 数据集（缩减方案 7/7/6；<10K 3 seed，>10K 1 seed） | B（TabICL / TabPFNv2）+ D（树模型） | 待补 |
 | E2 | 样本量扩展 | C | 待补 |
 | E3 | 消融 | C | 待补 |
-| E4 | 版本对比 v1 / v1.1 / v2，8 个 TALENT 数据集（3/3/2；n_estimators=32） | A | 待补 |
+| E4 | 版本对比 v1 / v1.1 / v2，8 个 TALENT 数据集（3/3/2；n_estimators=32） | A | [结果 CSV](results/e4/E4_tabicl_versions.csv)；[分析](results/e4/E4_analysis.md)；[分析脚本](scripts/analyze_e4.py) |
 | E5 | TALENT 外 6–8 个 OpenML 数据集 | D | 待补 |
 
 ## 协作流程
