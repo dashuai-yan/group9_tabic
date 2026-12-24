@@ -1,7 +1,7 @@
 # 统一评测协议（Draft v0.2）
 
 > 负责人：A。目标：开工后 2–3 天内冻结；冻结后只修 bug，任何接口变更走 PR 并通知全组。
-> 最近更新：2026-12-22（补充 TALENT 数据路径、TabPFNv2 原始权重、树模型早停与采样规则）
+> 最近更新：2026-12-24（补充第 3 节预处理实现；2026-12-22 已补充 TALENT 数据路径、TabPFNv2 原始权重、树模型早停与采样规则）
 > 冻结日期：________ ／ commit：________ ／ tag：`v0.1-harness`
 
 ## 1. 环境与版本锁定
@@ -34,10 +34,12 @@
 - 使用 TALENT 官方 train / val / test 划分（`*_train.npy / *_val.npy / *_test.npy`）；test 只做最终评估，不参与训练、调参或早停。
 - **TabICL / TabPFNv2**：只用 train 作为训练集/上下文，**不使用 val**，不调参。
 - **CatBoost / XGBoost**：train 训练，val 早停，test 最终评估。
-- 预处理：以组员现有脚本实现为准，冻结前把以下内容写入本文件：
-  - TabICL / TabPFNv2 是否直接使用内置预处理；
-  - 树模型类别特征的编码方式（CatBoost `cat_features` / XGBoost 编码）；
-  - 缺失值、数值标准化策略。
+- 预处理（按 `scripts/run_baselines.py` 的实现冻结）：
+  - **全缺失列**：所有模型统一删除整列都是缺失值的特征（例如 sick 的 TBG）；删除后同步从 `cat_cols` 中移除。
+  - **TabICL / TabPFNv2**：类别特征转为整数编码，缺失值保留为 `NaN`，整体转为 `float32` 输入；其余使用模型内置预处理；不做额外标准化。
+  - **CatBoost**：类别特征使用原生 `cat_features`；类别列缺失值转为字符串 `"nan"`（不能保留 NaN）。
+  - **XGBoost**：类别特征使用 pandas `category` 类型，配合 `enable_categorical=True` 与 `tree_method="hist"`。
+  - **数值特征**：缺失值保留为 `NaN`，不做填充；不额外标准化，由各模型内置机制处理。
 
 ## 4. 模型与超参
 
