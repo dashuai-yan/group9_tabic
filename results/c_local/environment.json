@@ -1,0 +1,30 @@
+{
+  "machine": "yq|NVIDIA GeForce RTX 4070 Laptop GPU",
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "ram_GiB": 15.7,
+  "python": "3.12.16",
+  "versions": {
+    "tabicl": "2.2.1",
+    "torch": "2.8.0+cu128",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.7.2",
+    "psutil": "7.2.2"
+  },
+  "cuda": "12.8",
+  "driver": "581.29",
+  "mode": "single_local",
+  "sha256": "04c5c1d261c1f782dc9b263990dcfa5152b1949ed8451ad16c010cdafbea07e0",
+  "cap": 32768,
+  "code": {
+    "run_c.py": "e841a8ce81e033b707990f322c7e71bd52473378eb380164d6947ea8b1c8111f",
+    "run_baselines.py": "8af6868da90e36d765a8feeaafac32a64d6e12af5a837708a79213b335e84f19"
+  },
+  "threads": 4,
+  "batch_size": 8,
+  "use_amp": true,
+  "offload_mode": "auto",
+  "hash_seed": "0"
+}
