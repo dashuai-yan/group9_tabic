@@ -7,7 +7,7 @@ E5 结果汇总与作图 —— 负责人：D
   * <outdir>/e5_accuracy.png  分组柱状图（误差棒 = 标准差），用于报告和 PPT
 
 用法：
-  python scripts/plot_e5.py results/e5/E5_baselines.csv --outdir results/e5
+  python scripts/plot_e5.py results/e5/E5_baselines.csv results/e5/E5_tabpfn_kaggle.csv --outdir results/e5
 """
 import argparse
 from pathlib import Path
@@ -40,11 +40,13 @@ MODELS = [
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e5e5e5"
 
 
-def summarize(csv_path):
-    df = pd.read_csv(csv_path)
+def summarize(csv_paths):
+    df = pd.concat([pd.read_csv(c) for c in csv_paths], ignore_index=True)
     ok = df[df["status"].isin(["success", "ok"])].drop_duplicates("run_id", keep="last").copy()
     # dataset 列形如 openml_188_eucalyptus → 取名字部分
     ok["ds"] = ok["dataset"].str.split("_", n=2).str[-1]
+    # 显存不足时降低了子采样上限的 TabPFNv2（tabpfn-subXk）也画在 TabPFNv2 一栏，图注里说明
+    ok["model"] = ok["model"].str.replace(r"^tabpfn-sub\d+k$", "tabpfn", regex=True)
     g = (ok.groupby(["ds", "model"])["accuracy"]
            .agg(mean="mean", std="std", n_seeds="count").reset_index())
     return g
@@ -86,7 +88,7 @@ def plot(summary, out_png):
     ax.tick_params(axis="x", length=0)
     ax.legend(ncol=n_m, frameon=False, fontsize=8.5, loc="upper center",
               bbox_to_anchor=(0.5, 1.12), labelcolor=TEXT)
-    ax.text(1.0, -0.13, "Datasets ordered by training size; n/a = not yet run (OOM on 6 GB GPU)",
+    ax.text(1.0, -0.13, "Datasets ordered by training size; n/a = not run (OOM)",
             transform=ax.transAxes, ha="right", fontsize=7, color=TEXT2)
     fig.tight_layout()
     fig.savefig(out_png, facecolor="white")
@@ -95,7 +97,7 @@ def plot(summary, out_png):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("csv")
+    ap.add_argument("csv", nargs="+", help="一个或多个结果 CSV（如本机结果 + Kaggle 补跑结果）")
     ap.add_argument("--outdir", default="results/e5")
     args = ap.parse_args()
     out = Path(args.outdir)
