@@ -35,3 +35,7 @@ outputs/
 .DS_Store
 Thumbs.db
 catboost_info/
+
+# Presentation deliverables are kept locally and included in the final submission package
+*.ppt
+*.pptx
