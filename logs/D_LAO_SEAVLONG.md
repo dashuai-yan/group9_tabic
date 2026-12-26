@@ -56,3 +56,38 @@
 * 产出：results/e1/E1\_trees.csv
 * commit：6332128
 
+
+
+## 2026-12-25（用时约 2 小时）
+
+* 工作：
+
+  * 发起并合并 PR #6（补充 12-22 至 12-24 的工作日志）和 PR #7（D 的 AI 使用与来源说明 report/D\_AI使用与来源.md）
+  * 本机 6 GB 显存跑不了 TabPFNv2 在 nomao、adult 上的实验和 TabICL v2 在 madelon 上的实验，组内也没有共用机器，于是改用自己的 Kaggle 免费 GPU（Tesla T4，16 GB）补跑
+  * 编写 Kaggle notebook：安装与本机相同版本的 tabicl==2.2.1、tabpfn==10.5.0，克隆组内仓库，直接调用 run\_baselines.py，保证设置与本机完全一致；加了 --timeout 5400，并备了 --tabpfn-max-train 10000 的降级方案
+  * 发起并合并 PR #8（Kaggle 补跑脚本）
+* 问题与解决：
+
+  * 本机显存不足，大家都不想花钱租机器 → 用个人 Kaggle 账号的免费 GPU，不需要花钱，也不占用组员机器
+  * 担心换机器后结果不可比 → 只比较准确率，耗时不跨机器比较；TabPFNv2 仍使用原始 v2 权重，训练集超过 3 万时同样子采样到 3 万
+* 产出：Kaggle notebook（D\_kaggle\_tabpfn.ipynb）
+* commit：（git log 中查找）
+
+## 2026-12-26（用时约 4 小时）
+
+* 工作：
+
+  * Kaggle 补跑完成，全部成功：TabPFNv2 在 nomao 上为 96.1%、adult 上为 86.1%；TabICL v2 在 madelon 上为 91.1 ± 0.7%（v1 只有 59.6%）
+  * 发起并合并 PR #9（results/e5/E5\_tabpfn\_kaggle.csv、E5\_tabicl\_versions\_kaggle.csv，并重新生成 e5\_accuracy.png）
+  * 把 B 的 TabICL、TabPFNv2 结果与我的树模型结果合并，计算 E1 四个模型的平均排名：大数据集上 TabICL 平均排名 1.33，6 个数据集全部胜过默认参数的树模型
+  * 按 C 的模板完成 PPT 第 8–9 页（扩展实验 B、算力与结论），已发到群里
+  * 完成报告中 D 负责的第 2 节（相关工作与创新点）、第 5 节（扩展实验 B）、第 6 节（讨论与局限）正文，核对表中数字与 CSV 一致
+* 问题与解决：
+
+  * 6.3 节中 CatBoost 跑满轮数的数据集个数写错 → 按 E1\_trees.csv 的 best\_round 核对，改为 5 个（JapaneseVowels、compass、两个 FOREX、volkert）
+  * E5 的两个大数据集上 TabICL 低于默认参数的树模型，与原文结论不同 → 如实报告，在讨论部分分析可能原因（类别特征较多、只有 2 个大数据集）
+* 产出：results/e5/（Kaggle 结果）、PPT 第 8–9 页、report/D\_正文\_相关工作\_扩展实验B\_讨论.md
+* commit：（git log 中查找）
+
+
+
