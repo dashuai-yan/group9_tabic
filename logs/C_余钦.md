@@ -20,7 +20,7 @@
 |---|---|---|
 |2026-12-24|[E2/E3 代码、依赖、测试与运行说明](../scripts/README_C.md)|[2a92ba3](https://github.com/dashuai-yan/group9_tabic/commit/2a92ba325ef6007034c486638791c6c1892fa3d1)|
 |2026-12-24|表中五批运行的原始结果、重复计时和汇总图表|[b76067e](https://github.com/dashuai-yan/group9_tabic/commit/b76067e2e4ad8b4dbb3cf2168ba6ac3fc028b4d4)|
-|2026-12-24|[原文消融与扩展实验 A](../report/C_原文消融与扩展实验A.md)、[协作稿](../slides/TabICL_第9组_四人分段版.pptx)、[分段讲稿](../slides/C_四人逐页讲稿.md)和 [AI 使用说明](../report/C_AI使用与来源.md)|[e38c239](https://github.com/dashuai-yan/group9_tabic/commit/e38c2390df1f7e7a43cd0bdcb2519b7b28bbfa5d)|
+|2026-12-24|[原文消融与扩展实验 A](../report/C_原文消融与扩展实验A.md)、当时的汇报草稿和 [AI 使用说明](../report/C_AI使用与来源.md)|[e38c239](https://github.com/dashuai-yan/group9_tabic/commit/e38c2390df1f7e7a43cd0bdcb2519b7b28bbfa5d)|
 
 ## 可复核的技术处理
 
@@ -30,6 +30,8 @@
 - 按原文图 H.1(b) 区分平均相对增幅和百分点。采用 E=4 复核关闭列置换的影响，并保留 E=32 的逐任务实际成员数。
 - 同机复测数据用于本机结果分析。组内统一计时机仍未指定，若统一机器另有安排，重跑后需单独记录执行者与版本。
 
-## 汇报进度
+## 汇报与复核
 
-C 讲第 6–7 页，计划 85 秒。10 页稿件供组内协作，A 的版本结果和 B 的主实验结果尚待补充。后续合稿、试讲时间和个人核对记录按实际完成情况更新。
+余钦负责统一模板、汇报整合与第 6–7 页讲解。10 页完整版中，第 6 页比较训练样本量，第 7 页比较集成次数和列置换。PPT 和排练材料由组内单独维护。
+
+可运行 `python scripts/verify_c.py` 核对这两页的数据。E2 有 81 个配置，E3 有 108 个配置。每个配置正式计时 3 次，共 567 次测量。重复计时不增加独立实验的种子数。
